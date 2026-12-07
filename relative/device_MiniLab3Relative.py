@@ -14,6 +14,9 @@ from MiniLab3RelativeSettings import (
 
 ENCODER_STATUS = 0xB0
 ENCODER_CCS = range(102, 110)
+VK_LBUTTON = 0x01
+VK_RBUTTON = 0x02
+SM_SWAPBUTTON = 23
 # findEventID flag for skipping links with mapping formulas.
 SKIP_FORMULA_LINKS = 1
 INVALID_EVENT_ID = getattr(midi, 'REC_InvalidID', 0x7FFFFFFF)
@@ -31,12 +34,29 @@ _missing_api = [name for module, name in _required_functions
                 if not callable(getattr(module, name, None))]
 _last_turn = {}
 
+try:
+    from ctypes import WinDLL, c_int, c_short
+
+    _user32 = WinDLL('user32')
+    _get_mouse_state = _user32.GetAsyncKeyState
+    _get_mouse_state.argtypes = (c_int,)
+    _get_mouse_state.restype = c_short
+    _primary_button = VK_RBUTTON if _user32.GetSystemMetrics(SM_SWAPBUTTON) else VK_LBUTTON
+    _mouse_guard_status = 'win32'
+except (ImportError, OSError, AttributeError) as error:
+    _get_mouse_state = None
+    _mouse_guard_status = 'unavailable: {}'.format(error)
+
 
 def OnInit():
     _last_turn.clear()
-    print('ML3REL init fl={!r} input={!r} fl_port={} rec_flags={} missing_api={}'.format(
-        ui.getVersion(5), device.getName(), device.getPortNumber(), REC_FLAGS, _missing_api,
-    ))
+    print(
+        'ML3REL init fl={!r} input={!r} fl_port={} rec_flags={} missing_api={} '
+        'mouse_guard={!r} log_events={}'.format(
+            ui.getVersion(5), device.getName(), device.getPortNumber(), REC_FLAGS, _missing_api,
+            _mouse_guard_status, LOG_EVENTS,
+        )
+    )
 
 
 def OnControlChange(event):
@@ -58,6 +78,14 @@ def OnControlChange(event):
         _last_turn.pop(cc, None)
         if LOG_EVENTS:
             print('ML3REL no link port={} cc={}'.format(port, cc))
+        return
+
+    if _get_mouse_state is not None and _get_mouse_state(_primary_button) & 0x8000:
+        # Consume this step so neither the script nor FL's default CC path applies it.
+        event.handled = True
+        _last_turn.clear()
+        if LOG_EVENTS:
+            print('ML3REL cc={} event_id={} delta={:+d} skipped=mouse-held'.format(cc, event_id, delta))
         return
 
     current = device.getLinkedValue(event_id)
