@@ -21,16 +21,23 @@ class K1PrototypeTest(unittest.TestCase):
         self.midi = SimpleNamespace(
             EncodeRemoteControlID=Mock(return_value=10001),
             REC_InvalidID=-1,
-            REC_MIDIController=900,
-            II_Increment=1,
+            REC_Control=1957,
         )
-        self.automate = Mock()
+        self.channels = SimpleNamespace(incEventValue=Mock(side_effect=self.inc_value))
+        self.general = SimpleNamespace(processRECEvent=Mock(side_effect=self.apply_value))
         self.handler = self.load()
+
+    def inc_value(self, event_id, delta, resolution):
+        # Model the host returning a value in native event units.
+        return round(max(0, min(1, self.device.getLinkedValue.return_value + delta * resolution)) * 10000)
+
+    def apply_value(self, event_id, value, flags):
+        self.device.getLinkedValue.return_value = value / 10000
 
     def load(self):
         with patch.dict(sys.modules, {
-            'device': self.device, 'midi': self.midi,
-            'mixer': SimpleNamespace(automateEvent=self.automate), 'ui': SimpleNamespace(),
+            'channels': self.channels, 'device': self.device,
+            'general': self.general, 'midi': self.midi, 'ui': SimpleNamespace(),
         }):
             return runpy.run_path(str(SCRIPT))['OnControlChange']
 
@@ -44,11 +51,12 @@ class K1PrototypeTest(unittest.TestCase):
         self.assertTrue(self.turn(65).handled)
         self.midi.EncodeRemoteControlID.assert_called_once_with(236, 0, 102)
         self.device.findEventID.assert_called_once_with(10001, 1)
-        self.automate.assert_called_once_with(12345, 1, 900, 0, 1, 1 / 127)
+        self.channels.incEventValue.assert_called_once_with(12345, 1, 1 / 127)
+        self.general.processRECEvent.assert_called_once_with(12345, 2579, 1957)
         self.device.getLinkedValue.return_value = 0.75
         self.assertTrue(self.turn(63).handled)
-        self.assertEqual(self.device.getLinkedValue.call_count, 2)
-        self.automate.assert_called_with(12345, -1, 900, 0, 1, 1 / 127)
+        self.assertEqual(self.device.getLinkedValue.call_count, 4)
+        self.general.processRECEvent.assert_called_with(12345, 7421, 1957)
 
     def test_learning_and_other_controls_pass_through(self):
         self.device.findEventID.return_value = -1
@@ -57,23 +65,35 @@ class K1PrototypeTest(unittest.TestCase):
         for event in (self.turn(65, cc=103), self.turn(65, status=0xB1), self.turn(64)):
             self.assertFalse(event.handled)
         self.assertEqual(self.device.findEventID.call_count, 1)
-        self.automate.assert_not_called()
+        self.general.processRECEvent.assert_not_called()
 
     def test_outward_steps_at_limits_are_consumed(self):
         self.device.getLinkedValue.return_value = 0
         self.assertTrue(self.turn(63).handled)
         self.device.getLinkedValue.return_value = 1
         self.assertTrue(self.turn(65).handled)
-        self.automate.assert_not_called()
+        self.general.processRECEvent.assert_not_called()
         self.assertTrue(self.turn(63).handled)
-        self.automate.assert_called_once()
+        self.general.processRECEvent.assert_called_once()
+
+    def test_constants_and_encoder_missing_from_midi_module(self):
+        self.midi = SimpleNamespace()
+        self.handler = self.load()
+        self.device.findEventID.return_value = 0x7FFFFFFF
+        self.assertFalse(self.turn(65).handled)
+        self.device.findEventID.assert_called_once_with((237 << 22) | 102, 1)
+        self.general.processRECEvent.assert_not_called()
+        self.device.findEventID.return_value = 12345
+        self.assertTrue(self.turn(65).handled)
+        self.general.processRECEvent.assert_called_once_with(12345, 2579, 1957)
 
     def test_missing_api_or_port_preserves_event(self):
         self.device.getPortNumber.return_value = -1
         self.assertFalse(self.turn(65).handled)
         self.device.getPortNumber.return_value = 236
-        del self.midi.EncodeRemoteControlID
+        apply_value = self.general.processRECEvent
+        del self.general.processRECEvent
         self.handler = self.load()
         self.assertFalse(self.turn(65).handled)
         self.device.findEventID.assert_not_called()
-        self.automate.assert_not_called()
+        apply_value.assert_not_called()
