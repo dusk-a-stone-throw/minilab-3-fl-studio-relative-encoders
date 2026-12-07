@@ -2,7 +2,16 @@
 
 Сейчас доступны исследование и журнал входящих MIDI-сообщений. Для аппаратной проверки нужны установленная на Windows сборка FL Studio и подключённый MiniLab 3. Используйте пустой проект и остановите запись.
 
-[ZIP для DAW-диагностики](install/Arturia-MiniLab-3-DAW-Diagnostic.zip) · [ZIP для отдельного MIDI-логгера](install/MiniLab-3-Raw-MIDI-Diagnostic.zip)
+[ZIP для DAW-диагностики](install/Arturia-MiniLab-3-DAW-Diagnostic.zip) · [ZIP для отдельного MIDI-логгера](install/MiniLab-3-Raw-MIDI-Diagnostic.zip) · [ZIP прототипа K1](install/MiniLab-3-Relative-K1-Prototype.zip)
+
+## Проверка K1 в профиле Relative
+
+Профиль **Relative** пользователя выдаёт на K1 `CC 102`, канал 1, байты `63` и `65`. Проверка ниже использует вход `Minilab3 MIDI` и уже настроенный порт FL Studio `236`. Откройте пустой проект со штатным Fruity Balance, чтобы использовать его ручку **Volume** в обеих проверках.
+
+1. Со скриптом **MiniLab 3 Raw MIDI Diagnostic (user)** щёлкните правой кнопкой по Volume, выберите **Link to controller** и в меню формулы выберите **Incremental (relative) → Default increment**. Поверните K1 для обучения. Проверьте два направления, пределы, затем мышью установите Volume в середину и слегка поверните K1. Запишите, меняется ли значение от текущего положения без скачка. [Руководство Image-Line по относительным привязкам](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/automation_linking.htm#controllerlinks_endless)
+2. Если штатный вариант скачет, пропускает повороты или упирается в предел после одного шага, распакуйте [ZIP прототипа K1](install/MiniLab-3-Relative-K1-Prototype.zip) и скопируйте папку `MiniLab 3 Relative K1 Prototype` в `<User data folder>\Settings\Hardware`. На том же входе выберите **MiniLab 3 Relative K1 Prototype (user)**. Если тип сразу не появился, перезапустите FL Studio. В новом пустом проекте свяжите Volume через **Link to controller**, оставив формулу **Default**. Повторите проверку направления, пределов и движения после мыши. В **View → Script output** скопируйте строку `ML3K1 init` и несколько строк `ML3K1` при поворотах. Если Auto detect не подхватит поворот, пришлите сообщение из окна скрипта.
+
+Прототип применяет относительные шаги только для K1 через текущую привязку FL Studio. Он оставляет входящие события для штатного обучения до нахождения связи. Запись автоматизации, глобальные привязки и VST проверим после базовых замеров. Для отката верните предыдущий **Controller type** и уберите папку прототипа из `Settings\Hardware`.
 
 ## 1. Найти установленный скрипт
 
