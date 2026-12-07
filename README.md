@@ -2,7 +2,7 @@
 
 Сейчас доступны исследование и журнал входящих MIDI-сообщений. Для аппаратной проверки нужны установленная на Windows сборка FL Studio и подключённый MiniLab 3. Используйте пустой проект и остановите запись.
 
-[Скачать готовую папку для DAW-диагностики](install/Arturia-MiniLab-3-DAW-Diagnostic.zip)
+[ZIP для DAW-диагностики](install/Arturia-MiniLab-3-DAW-Diagnostic.zip) · [ZIP для отдельного MIDI-логгера](install/MiniLab-3-Raw-MIDI-Diagnostic.zip)
 
 ## 1. Найти установленный скрипт
 
@@ -15,6 +15,8 @@
 ## 2. Снять журнал DAW Mode со штатной инициализацией
 
 Готовый ZIP содержит диагностическую копию официального скрипта Arturia 1.0.1. Логгер записывает MIDI-события до обработки Arturia. Фактический режим энкодеров покажет замер.
+
+Для ручек, отправляющих CC 102–109, сначала используйте отдельный MIDI-логгер из следующего раздела. В копии Arturia эти CC одновременно идут в обработчик транспорта и могут вызывать перемотку, Stop или Tap Tempo.
 
 1. Распакуйте [ZIP](install/Arturia-MiniLab-3-DAW-Diagnostic.zip) и скопируйте папку `Arturia MiniLab 3 DAW Diagnostic` целиком в `<User data folder>\Settings\Hardware`. В результате `device_MiniLab3DAWDiagnostic.py` должен лежать прямо в `Settings\Hardware\Arturia MiniLab 3 DAW Diagnostic`.
 2. Выберите **DAW** сочетанием **Shift + Pad 3** на MiniLab 3. В **Options → MIDI settings → Input** на том же входе MiniLab 3 выберите **MiniLab 3 DAW Diagnostic (user)**. Сохраните ранее назначенную пару входа и выхода, включая совпадающие номера их портов. Если новый тип не виден, перезапустите FL Studio. В **View → Script output** откройте вкладку устройства.
@@ -33,7 +35,7 @@
 
 ## 3. Снять журнал User Mode
 
-1. Создайте `<User data folder>\Settings\Hardware\MiniLab 3 Raw MIDI Diagnostic`. Сохраните туда `device_MiniLab3Diagnostic.py` с этим именем. В MIDI settings выберите **MiniLab 3 Raw MIDI Diagnostic (user)** на входе, куда приходит User Mode. Обычно начинают с основного входа MiniLab 3 (MIDI). Если на нём нет сигнала, сверяйте имена входов и показания **Debugging log**.
+1. Распакуйте [ZIP](install/MiniLab-3-Raw-MIDI-Diagnostic.zip) и скопируйте папку `MiniLab 3 Raw MIDI Diagnostic` целиком в `<User data folder>\Settings\Hardware`. На входе MiniLab 3 в MIDI settings выберите **MiniLab 3 Raw MIDI Diagnostic (user)**. Обычно начинают с основного входа MiniLab 3 (MIDI). Если на нём нет сигнала, сверяйте имена входов и показания **Debugging log**.
 2. Если в MIDI Control Center есть свободный User Program, используйте его для замеров. Если придётся использовать занятый слот, сначала сохраните пресет. Для K1 выберите CC-режим и сохраните один и тот же номер CC, MIDI-канал и настройки ускорения при смене кодировки. Сохраните пресет в устройство и через **Shift + Pad 3** выберите на дисплее именно этот User Program. После записи пресета закройте MIDI Control Center и вернитесь к FL Studio.
 3. Для первого прогона достаточно **Relative 1**. Скопируйте заголовок `ML3DIAG init` из **Script output** перед очисткой вывода. Повторите четыре серии и подпишите лог `User / Relative 1 / K1`. При отсутствии этого пункта пришлите названия доступных вариантов из MIDI Control Center.
 4. Для полной матрицы повторите измерение K1 с **Absolute**, **Relative 2** и **Relative 3**, сохраняя каждый лог отдельно. Для Absolute перед замером установите ручку в среднюю часть диапазона и очистите вывод. Для карты восьми энкодеров в DAW Mode и выбранном относительном User Mode сделайте по одному короткому движению каждой ручки K1–K8 по порядку, с паузами между ними. Замеры со Shift и с активным Analog Lab проведём отдельно, если при обычном вращении увидим смену маршрута или кодировки.
