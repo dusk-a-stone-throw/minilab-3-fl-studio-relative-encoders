@@ -2,6 +2,8 @@
 
 Сейчас доступны исследование и журнал входящих MIDI-сообщений. Для аппаратной проверки нужны установленная на Windows сборка FL Studio и подключённый MiniLab 3. Используйте пустой проект и остановите запись.
 
+[Скачать готовую папку для DAW-диагностики](install/Arturia-MiniLab-3-DAW-Diagnostic.zip)
+
 ## 1. Найти установленный скрипт
 
 1. Откройте **Help → About** в FL Studio и запишите версию с номером сборки. В **Options → MIDI settings** сохраните снимок настроек MiniLab 3 с именами входа и выхода, номерами портов и выбранным **Controller type**. Если доступен MIDI Control Center, запишите текущую версию прошивки MiniLab 3.
@@ -12,20 +14,11 @@
 
 ## 2. Снять журнал DAW Mode со штатной инициализацией
 
-1. Скопируйте папку штатного скрипта в `<User data folder>\Settings\Hardware\MiniLab 3 DAW Diagnostic`.
-2. В копии `device_MiniLab3.py` замените первую строку на `# name=MiniLab 3 DAW Diagnostic`. Удалите в этой копии строки автопривязки `# supportedHardwareIds=...` и `# supportedDevices=...`, если они есть. Выберем тип контроллера вручную.
-3. Положите в эту же папку файл `diagnostics/device_MiniLab3Diagnostic.py` под именем `MiniLab3Diagnostic.py`. Если в копии `device_MiniLab3.py` нет `OnMidiIn`, добавьте такой блок в конец файла.
+Готовый ZIP содержит диагностическую копию официального скрипта Arturia 1.0.1. Логгер записывает MIDI-события до обработки Arturia. Фактический режим энкодеров покажет замер.
 
-   ```python
-   import MiniLab3Diagnostic
-
-   def OnMidiIn(event):
-       MiniLab3Diagnostic.OnMidiIn(event)
-   ```
-
-   Если `OnMidiIn` уже есть, добавьте `import MiniLab3Diagnostic` рядом с импортами, а `MiniLab3Diagnostic.OnMidiIn(event)` вызовите в начале существующей функции. Сохраните файл копии.
-4. Выберите **DAW** сочетанием **Shift + Pad 3** на MiniLab 3. В **Options → MIDI settings → Input** на том же входе MiniLab 3 выберите **MiniLab 3 DAW Diagnostic (user)**. Сохраните ранее назначенную пару входа и выхода, включая совпадающие номера их портов. Если новый тип не виден, перезапустите FL Studio. В **View → Script output** откройте вкладку устройства. Ожидается загрузка копии Arturia без ошибок.
-5. Выберите обычный канал, например Sampler. Очистите вывод и выполните четыре серии с паузой около трёх секунд между сериями. Используйте **K1 из восьми ручек параметров**.
+1. Распакуйте [ZIP](install/Arturia-MiniLab-3-DAW-Diagnostic.zip) и скопируйте папку `Arturia MiniLab 3 DAW Diagnostic` целиком в `<User data folder>\Settings\Hardware`. В результате `device_MiniLab3DAWDiagnostic.py` должен лежать прямо в `Settings\Hardware\Arturia MiniLab 3 DAW Diagnostic`.
+2. Выберите **DAW** сочетанием **Shift + Pad 3** на MiniLab 3. В **Options → MIDI settings → Input** на том же входе MiniLab 3 выберите **MiniLab 3 DAW Diagnostic (user)**. Сохраните ранее назначенную пару входа и выхода, включая совпадающие номера их портов. Если новый тип не виден, перезапустите FL Studio. В **View → Script output** откройте вкладку устройства.
+3. Выберите обычный канал, например Sampler. Очистите вывод и выполните четыре серии с паузой около трёх секунд между сериями. Используйте **K1 из восьми ручек параметров**.
 
    | Серия | Действие с K1 |
    | --- | --- |
@@ -34,7 +27,7 @@
    | 3 | Быстро по часовой стрелке, примерно на четверть оборота |
    | 4 | Быстро против часовой стрелки, примерно на четверть оборота |
 
-6. Скопируйте вывод `ML3DIAG` в текстовый файл и подпишите `DAW / K1`. Сохраните заголовок `ML3DIAG init`, ошибки из **Script output** и фактическую последовательность действий, если она отличалась. Если сообщений нет, проверьте **Options → Debugging log** при вращении и приложите этот вывод либо снимок. В качестве резервной проверки можно временно выставить `LOG_NON_CC = True` в `MiniLab3Diagnostic.py` и перезапустить FL Studio.
+4. Скопируйте вывод `ML3DIAG` в текстовый файл и подпишите `DAW / K1`. Сохраните заголовок `ML3DIAG init`, ошибки из **Script output** и фактическую последовательность действий, если она отличалась. Если сообщений нет, проверьте **Options → Debugging log** при вращении и приложите этот вывод либо снимок.
 
 `input` — имя интерфейса со скриптом, `fl_port` — номер в настройках FL, `port` — поле входящего события, `ch` — MIDI-канал 1–16. `timestamp` сохраняется как выдал FL Studio, `elapsed_ms` показывает время по монотонным часам процесса. Направление и скорость берутся из подписанных серий. [Справочник MIDI Scripting](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/midi_scripting.htm#script_editing)
 
