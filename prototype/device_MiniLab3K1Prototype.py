@@ -14,6 +14,8 @@ SKIP_FORMULA_LINKS = 1
 INVALID_EVENT_ID = getattr(midi, 'REC_InvalidID', 0x7FFFFFFF)
 # Image-Line REC_Control flags, with the value already in native REC units.
 REC_CONTROL = getattr(midi, 'REC_Control', 1 | 4 | 32 | 128 | 256 | 512 | 1024)
+REC_UPDATE_CONTROL = getattr(midi, 'REC_UpdateControl', 32)
+REC_FLAGS = REC_CONTROL | REC_UPDATE_CONTROL
 
 _encode_control_id = getattr(midi, 'EncodeRemoteControlID', None)
 _required_functions = (
@@ -25,8 +27,8 @@ _missing_api = [name for module, name in _required_functions
 
 
 def OnInit():
-    print('ML3K1 init revision=2 fl={!r} input={!r} fl_port={} missing_api={}'.format(
-        ui.getVersion(5), device.getName(), device.getPortNumber(), _missing_api,
+    print('ML3K1 init revision=3 fl={!r} input={!r} fl_port={} rec_flags={} missing_api={}'.format(
+        ui.getVersion(5), device.getName(), device.getPortNumber(), REC_FLAGS, _missing_api,
     ))
 
 
@@ -56,8 +58,13 @@ def OnControlChange(event):
     event.handled = True
     if not outward:
         new_value = channels.incEventValue(event_id, delta, STEP_RESOLUTION)
-        general.processRECEvent(event_id, new_value, REC_CONTROL)
+        general.processRECEvent(event_id, new_value, REC_FLAGS)
     after = device.getLinkedValue(event_id) if not outward else current
-    print('ML3K1 event_id={} before={:.6f} after={:.6f} delta={:+d} limit={}'.format(
-        event_id, current, after, delta, outward,
+    get_name = getattr(device, 'getLinkedParamName', None)
+    try:
+        name = get_name(event_id) if callable(get_name) else None
+    except RuntimeError:
+        name = None
+    print('ML3K1 event_id={} before={:.6f} after={:.6f} delta={:+d} limit={} target={!r}'.format(
+        event_id, current, after, delta, outward, name,
     ))
