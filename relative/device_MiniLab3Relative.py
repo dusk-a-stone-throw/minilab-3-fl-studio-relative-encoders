@@ -1,5 +1,6 @@
 # name=MiniLab 3 Relative Encoders
 
+from collections import namedtuple
 from time import monotonic
 
 import channels
@@ -14,9 +15,8 @@ from MiniLab3RelativeSettings import (
 
 ENCODER_STATUS = 0xB0
 ENCODER_CCS = range(102, 110)
-VK_LBUTTON = 0x01
-VK_RBUTTON = 0x02
-SM_SWAPBUTTON = 23
+BURST_GAP_SECONDS = 0.180
+VALUE_TOLERANCE = 0.000001
 # findEventID flag for skipping links with mapping formulas.
 SKIP_FORMULA_LINKS = 1
 INVALID_EVENT_ID = getattr(midi, 'REC_InvalidID', 0x7FFFFFFF)
@@ -33,28 +33,18 @@ _required_functions = (
 _missing_api = [name for module, name in _required_functions
                 if not callable(getattr(module, name, None))]
 _last_turn = {}
-
-try:
-    from ctypes import WinDLL, c_int, c_short
-
-    _user32 = WinDLL('user32')
-    _get_mouse_state = _user32.GetAsyncKeyState
-    _get_mouse_state.argtypes = (c_int,)
-    _get_mouse_state.restype = c_short
-    _primary_button = VK_RBUTTON if _user32.GetSystemMetrics(SM_SWAPBUTTON) else VK_LBUTTON
-    _mouse_guard_status = 'win32'
-except (ImportError, OSError, AttributeError) as error:
-    _get_mouse_state = None
-    _mouse_guard_status = 'unavailable: {}'.format(error)
+_Step = namedtuple('_Step', 'at event_id value direction blocked')
+_last_step = {}
 
 
 def OnInit():
     _last_turn.clear()
+    _last_step.clear()
     print(
         'ML3REL init fl={!r} input={!r} fl_port={} rec_flags={} missing_api={} '
-        'mouse_guard={!r} log_events={}'.format(
+        'burst_guard_ms={} log_events={}'.format(
             ui.getVersion(5), device.getName(), device.getPortNumber(), REC_FLAGS, _missing_api,
-            _mouse_guard_status, LOG_EVENTS,
+            round(BURST_GAP_SECONDS * 1000), LOG_EVENTS,
         )
     )
 
@@ -76,31 +66,42 @@ def OnControlChange(event):
     event_id = device.findEventID(control_id, SKIP_FORMULA_LINKS)
     if event_id in (-1, INVALID_EVENT_ID):
         _last_turn.pop(cc, None)
+        _last_step.pop(cc, None)
         if LOG_EVENTS:
             print('ML3REL no link port={} cc={}'.format(port, cc))
-        return
-
-    if _get_mouse_state is not None and _get_mouse_state(_primary_button) & 0x8000:
-        # Consume this step so neither the script nor FL's default CC path applies it.
-        event.handled = True
-        _last_turn.clear()
-        if LOG_EVENTS:
-            print('ML3REL cc={} event_id={} delta={:+d} skipped=mouse-held'.format(cc, event_id, delta))
         return
 
     current = device.getLinkedValue(event_id)
     if not 0 <= current <= 1:
         _last_turn.pop(cc, None)
+        _last_step.pop(cc, None)
         if LOG_EVENTS:
             print('ML3REL unavailable cc={} event_id={} value={}'.format(cc, event_id, current))
         return
-    outward = (current == 0 and delta < 0) or (current == 1 and delta > 0)
     event.handled = True
+    now = monotonic()
+    last_step = _last_step.get(cc)
+    if last_step and last_step.event_id == event_id and now - last_step.at < BURST_GAP_SECONDS:
+        # A write against the last step during a turn can be the host's mouse drag.
+        overwritten = (current - last_step.value) * last_step.direction < -VALUE_TOLERANCE
+        if last_step.blocked or overwritten:
+            _last_step[cc] = _Step(now, event_id, last_step.value, 0, True)
+            _last_turn.pop(cc, None)
+            if LOG_EVENTS:
+                print(
+                    'ML3REL cc={} event_id={} current={:.6f} previous={:.6f} '
+                    'delta={:+d} gap_ms={:.1f} skipped=external-overwrite{}'.format(
+                        cc, event_id, current, last_step.value, delta, (now - last_step.at) * 1000,
+                        '-burst' if last_step.blocked else '',
+                    )
+                )
+            return
+
+    outward = (current == 0 and delta < 0) or (current == 1 and delta > 0)
     if outward:
         _last_turn.pop(cc, None)
     else:
         if FAST_STEP_MULTIPLIER > 1:
-            now = monotonic()
             previous = _last_turn.get(cc)
             _last_turn[cc] = (now, event_id, delta)
             if (previous and previous[1:] == (event_id, delta)
@@ -108,10 +109,12 @@ def OnControlChange(event):
                 delta *= FAST_STEP_MULTIPLIER
         new_value = channels.incEventValue(event_id, delta, STEP_RESOLUTION)
         general.processRECEvent(event_id, new_value, REC_FLAGS)
+    after = device.getLinkedValue(event_id) if not outward else current
+    direction = 1 if delta > 0 else -1
+    _last_step[cc] = _Step(now, event_id, after, direction, False)
     if not LOG_EVENTS:
         return
 
-    after = device.getLinkedValue(event_id) if not outward else current
     get_name = getattr(device, 'getLinkedParamName', None)
     try:
         name = get_name(event_id) if callable(get_name) else None

@@ -39,19 +39,13 @@ class RelativeEncodersTest(unittest.TestCase):
         if flags & getattr(self.midi, 'REC_UpdateControl', 32):
             self.visible_value = value / 10000
 
-    def load(self, swapped_buttons=False, windows_error=None):
-        self.mouse_state = Mock(return_value=0)
-        get_system_metrics = Mock(return_value=int(swapped_buttons))
-        self.user32 = SimpleNamespace(GetAsyncKeyState=self.mouse_state, GetSystemMetrics=get_system_metrics)
-        ctypes = SimpleNamespace(
-            WinDLL=Mock(return_value=self.user32, side_effect=windows_error), c_int=int, c_short=int,
-        )
+    def load(self):
         self.ui = SimpleNamespace(getVersion=lambda mode: '26.1.4')
         self.device.getName = lambda: 'Minilab3 MIDI'
         modules = {
             'channels': self.channels, 'device': self.device,
             'general': self.general, 'midi': self.midi, 'ui': self.ui,
-            'MiniLab3RelativeSettings': self.settings, 'ctypes': ctypes,
+            'MiniLab3RelativeSettings': self.settings,
         }
         with patch.dict(sys.modules, modules):
             self.script = runpy.run_path(str(SCRIPT))
@@ -121,62 +115,62 @@ class RelativeEncodersTest(unittest.TestCase):
         steps = [call.args[1] for call in self.channels.incEventValue.call_args_list]
         self.assertEqual(steps, [1, 1, 3, -1, -3, -1, -1])
 
-    def test_drag_holds_mouse_value_and_discards_encoder_burst(self):
+    def test_external_reset_during_burst_discards_remaining_steps_until_pause(self):
         self.settings.FAST_STEP_MULTIPLIER = 3
         self.handler = self.load()
-        clock = Mock(side_effect=[1.0, 1.01, 1.02])
+        clock = Mock(return_value=1.0)
         with patch.dict(self.handler.__globals__, {'monotonic': clock}):
+            self.visible_value = self.device.getLinkedValue.return_value = 0
             self.turn(65)
+            clock.return_value += 0.01
             self.turn(65)
             self.visible_value = self.device.getLinkedValue.return_value = 0
-            self.mouse_state.return_value = -32768
+            clock.return_value += 0.01
+            self.assertTrue(self.turn(65).handled)
+            self.assertIn('skipped=external-overwrite', self.log)
             for _ in range(90):
+                clock.return_value += 0.01
                 self.assertTrue(self.turn(65).handled)
-            self.assertIn('skipped=mouse-held', self.log)
+            self.assertIn('skipped=external-overwrite-burst', self.log)
             self.assertEqual(self.visible_value, 0)
-            self.assertEqual(self.device.getLinkedValue.call_count, 4)
             self.assertEqual(self.general.processRECEvent.call_count, 2)
 
-            self.mouse_state.return_value = 1  # Pressed since the last poll, but now released.
+            clock.return_value += 0.20
             self.assertTrue(self.turn(65).handled)
             self.channels.incEventValue.assert_called_with(12345, 1, 1 / 127)
             self.assertEqual(self.visible_value, 0.0079)
             self.assertIn('before=0.000000 after=0.007900', self.log)
 
-    def test_mouse_guard_preserves_learning_and_uses_swapped_primary_button(self):
-        self.handler = self.load(swapped_buttons=True)
-        self.mouse_state.return_value = -32768
-        self.device.findEventID.return_value = -1
-        self.assertFalse(self.turn(65).handled)
-        self.assertFalse(self.turn(65, cc=110).handled)
-        self.mouse_state.assert_not_called()
-        self.device.findEventID.return_value = 12345
-        self.assertTrue(self.turn(65, cc=109).handled)
-        self.mouse_state.assert_called_once_with(2)
-        self.general.processRECEvent.assert_not_called()
+    def test_external_edit_in_pause_is_followed_and_other_encoder_is_independent(self):
+        clock = Mock(side_effect=[1.0, 1.01, 1.02, 1.25])
+        with patch.dict(self.handler.__globals__, {'monotonic': clock}):
+            self.turn(65)
+            self.device.getLinkedValue.return_value = 0
+            self.turn(65)
+            self.assertIn('skipped=external-overwrite', self.log)
+            self.device.findEventID.return_value = 67890
+            self.turn(65, cc=103)
+            self.general.processRECEvent.assert_called_with(67890, 79, 1957)
+            self.device.findEventID.return_value = 12345
+            self.device.getLinkedValue.return_value = 0.5
+            self.turn(63)
+            self.assertIn('before=0.500000 after=0.492100', self.log)
 
-    def test_startup_logs_mouse_guard_and_enabled_diagnostics(self):
+    def test_startup_logs_burst_guard_and_enabled_diagnostics(self):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.script['OnInit']()
-        self.assertIn("mouse_guard='win32' log_events=True", output.getvalue())
-
-    def test_unavailable_windows_api_is_reported_and_leaves_encoder_usable(self):
-        self.handler = self.load(windows_error=OSError('user32 unavailable'))
-        with contextlib.redirect_stdout(io.StringIO()) as output:
-            self.script['OnInit']()
-        self.assertIn("mouse_guard='unavailable: user32 unavailable'", output.getvalue())
-        self.assertTrue(self.turn(65).handled)
-        self.general.processRECEvent.assert_called_once()
-        self.mouse_state.assert_not_called()
+        self.assertIn('burst_guard_ms=180 log_events=True', output.getvalue())
 
     def test_outward_steps_at_limits_are_consumed(self):
-        self.device.getLinkedValue.return_value = 0
-        self.assertTrue(self.turn(63).handled)
-        self.device.getLinkedValue.return_value = 1
-        self.assertTrue(self.turn(65).handled)
-        self.general.processRECEvent.assert_not_called()
-        self.assertTrue(self.turn(63).handled)
-        self.general.processRECEvent.assert_called_once()
+        clock = Mock(side_effect=[1.0, 2.0, 2.01])
+        with patch.dict(self.handler.__globals__, {'monotonic': clock}):
+            self.device.getLinkedValue.return_value = 0
+            self.assertTrue(self.turn(63).handled)
+            self.device.getLinkedValue.return_value = 1
+            self.assertTrue(self.turn(65).handled)
+            self.general.processRECEvent.assert_not_called()
+            self.assertTrue(self.turn(63).handled)
+            self.general.processRECEvent.assert_called_once()
 
     def test_constants_and_encoder_missing_from_midi_module(self):
         self.midi = SimpleNamespace()
