@@ -39,13 +39,14 @@ class RelativeEncodersTest(unittest.TestCase):
         if flags & getattr(self.midi, 'REC_UpdateControl', 32):
             self.visible_value = value / 10000
 
-    def load(self):
+    def load(self, mouse=None):
         self.ui = SimpleNamespace(getVersion=lambda mode: '26.1.4')
         self.device.getName = lambda: 'Minilab3 MIDI'
         modules = {
             'channels': self.channels, 'device': self.device,
             'general': self.general, 'midi': self.midi, 'ui': self.ui,
             'MiniLab3RelativeSettings': self.settings,
+            '_minilab3_mouse': mouse,
         }
         with patch.dict(sys.modules, modules):
             self.script = runpy.run_path(str(SCRIPT))
@@ -160,6 +161,40 @@ class RelativeEncodersTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.script['OnInit']()
         self.assertIn('burst_guard_ms=180 log_events=True', output.getvalue())
+
+    def test_native_mouse_guard_resumes_immediately_from_actual_value(self):
+        self.settings.FAST_STEP_MULTIPLIER = 3
+        button_down = Mock(return_value=False)
+        self.handler = self.load(SimpleNamespace(primary_button_down=button_down))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.script['OnInit']()
+        self.assertIn("mouse_guard='win32' burst_guard_ms=0 log_events=True", output.getvalue())
+
+        clock = Mock(side_effect=[1.0, 1.01, 1.02])
+        with patch.dict(self.handler.__globals__, {'monotonic': clock}):
+            self.turn(65, cc=103)
+            self.turn(65, cc=103)
+            self.visible_value = self.device.getLinkedValue.return_value = 0
+            button_down.return_value = True
+            for _ in range(90):
+                self.assertTrue(self.turn(65, cc=103).handled)
+            self.assertIn('skipped=mouse-held', self.log)
+            self.assertEqual(self.visible_value, 0)
+            self.assertEqual(self.general.processRECEvent.call_count, 2)
+
+            button_down.return_value = False
+            self.assertTrue(self.turn(65, cc=103).handled)
+            self.channels.incEventValue.assert_called_with(12345, 1, 1 / 127)
+            self.assertIn('before=0.000000 after=0.007900', self.log)
+
+    def test_native_mouse_guard_preserves_unlinked_and_other_midi_events(self):
+        button_down = Mock(return_value=True)
+        self.handler = self.load(SimpleNamespace(primary_button_down=button_down))
+        self.device.findEventID.return_value = -1
+        self.assertFalse(self.turn(65).handled)
+        self.assertFalse(self.turn(65, cc=110).handled)
+        button_down.assert_not_called()
+        self.general.processRECEvent.assert_not_called()
 
     def test_outward_steps_at_limits_are_consumed(self):
         clock = Mock(side_effect=[1.0, 2.0, 2.01])

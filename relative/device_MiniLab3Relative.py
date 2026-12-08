@@ -1,6 +1,7 @@
 # name=MiniLab 3 Relative Encoders
 
 from collections import namedtuple
+from sys import version_info
 from time import monotonic
 
 import channels
@@ -36,15 +37,23 @@ _last_turn = {}
 _Step = namedtuple('_Step', 'at event_id value direction blocked')
 _last_step = {}
 
+try:
+    from _minilab3_mouse import primary_button_down as _primary_button_down
+    _mouse_guard_status = 'win32'
+except (ImportError, OSError) as error:
+    _primary_button_down = None
+    _mouse_guard_status = 'burst-only: {}'.format(error)
+
 
 def OnInit():
     _last_turn.clear()
     _last_step.clear()
     print(
         'ML3REL init fl={!r} input={!r} fl_port={} rec_flags={} missing_api={} '
-        'burst_guard_ms={} log_events={}'.format(
+        'python={}.{} mouse_guard={!r} burst_guard_ms={} log_events={}'.format(
             ui.getVersion(5), device.getName(), device.getPortNumber(), REC_FLAGS, _missing_api,
-            round(BURST_GAP_SECONDS * 1000), LOG_EVENTS,
+            version_info.major, version_info.minor, _mouse_guard_status,
+            round(BURST_GAP_SECONDS * 1000) if _primary_button_down is None else 0, LOG_EVENTS,
         )
     )
 
@@ -69,6 +78,13 @@ def OnControlChange(event):
         _last_step.pop(cc, None)
         if LOG_EVENTS:
             print('ML3REL no link port={} cc={}'.format(port, cc))
+        return
+
+    if _primary_button_down is not None and _primary_button_down():
+        event.handled = True
+        _last_turn.clear()
+        if LOG_EVENTS:
+            print('ML3REL cc={} event_id={} delta={:+d} skipped=mouse-held'.format(cc, event_id, delta))
         return
 
     current = device.getLinkedValue(event_id)
@@ -110,8 +126,9 @@ def OnControlChange(event):
         new_value = channels.incEventValue(event_id, delta, STEP_RESOLUTION)
         general.processRECEvent(event_id, new_value, REC_FLAGS)
     after = device.getLinkedValue(event_id) if not outward else current
-    direction = 1 if delta > 0 else -1
-    _last_step[cc] = _Step(now, event_id, after, direction, False)
+    if _primary_button_down is None:
+        direction = 1 if delta > 0 else -1
+        _last_step[cc] = _Step(now, event_id, after, direction, False)
     if not LOG_EVENTS:
         return
 
