@@ -1,38 +1,38 @@
-# Arturia MiniLab 3 в FL Studio — относительные энкодеры без скачков
+**English** · [Русский](README.ru.md)
 
-MIDI-скрипт для **Arturia MiniLab 3** в **FL Studio**. Он позволяет привязать восемь бесконечных энкодеров через **Link to controller** и менять параметр небольшими шагами от его текущего значения. Если вы переставите ручку мышью, следующий шаг энкодера начнётся с нового положения. Скрипт ставится в `Settings\Hardware`. Для установки достаточно распаковать ZIP.
+# Arturia MiniLab 3 relative encoders for FL Studio
 
-**English summary.** FL Studio MIDI script for Arturia MiniLab 3 relative encoders. It fixes parameter jumps after mouse edits and supports eight knobs through **Link to controller**. A Python-only package and a Windows x64 package with mouse-drag protection are available below.
+An FL Studio MIDI script for the **Arturia MiniLab 3**. It lets you assign all eight endless encoders with **Link to controller** and fixes the jump toward the center that can happen when FL Studio treats relative MIDI CC messages as absolute positions. After you move a parameter with the mouse, the next encoder step starts from its new value. Installation consists of configuring a user preset and copying a folder into FL Studio.
 
-## Какую версию скачать
+## Download
 
-| Сборка | Когда выбрать | Как узнать по журналу |
+| Package | When to use it | Startup log |
 | --- | --- | --- |
-| [MiniLab 3 Relative Encoders — два `.py`](install/MiniLab-3-Relative-Encoders.zip) | Начните с этой версии. В ней работают все восемь энкодеров, их привязки и журнал. | `mouse_guard='burst-only: …'` и `burst_guard_ms=180` |
-| [MiniLab 3 Relative Encoders — отладочная Windows x64 с `.pyd`](install/MiniLab-3-Relative-Encoders-Debug-Win64.zip) | Если параметр скачет после вращения энкодера с зажатой кнопкой мыши, как в Vital. Сборка читает состояние основной кнопки напрямую. | `mouse_guard='win32'` и `burst_guard_ms=0` |
+| [Python-only ZIP](install/MiniLab-3-Relative-Encoders.zip) | Start here. Two `.py` files provide all eight encoder mappings and debug logging. | `mouse_guard='burst-only: …'` and `burst_guard_ms=180` |
+| [Windows x64 debug ZIP with `.pyd`](install/MiniLab-3-Relative-Encoders-Debug-Win64.zip) | Use this if a parameter still jumps after you turn an encoder while dragging the on-screen knob, as observed in Vital. It reads the primary mouse button directly. | `mouse_guard='win32'` and `burst_guard_ms=0` |
 
-Подтверждённая конфигурация проекта — **Windows 11 и FL Studio 26.1.4 build 5589, MIDI Scripting API 45**. Аппаратные прогоны включали Fruity Balance Volume и Vital Oscillator 1 Pan. Пользователь сообщил, что оба пакета работали в его конфигурации. Все восемь CC проверены по журналу и с имитацией API. Совместимость с другими сборками FL Studio, записью автоматизации и глобальными привязками требует отдельных замеров. Модуль `.pyd` собран для 64-битного Windows с CPython 3.12–3.15. FL Studio использует собственный интерпретатор Python.
+The tested setup was **Windows 11 with FL Studio 26.1.4 build 5589, MIDI Scripting API 45**. Hardware tests covered Fruity Balance Volume and Vital Oscillator 1 Pan. Both packages worked in the reported setup. All eight CCs were checked through MIDI captures and automated tests with a simulated FL Studio API. Other FL Studio builds, automation recording, and global links still need separate testing. The Windows ZIP includes modules for 64-bit CPython 3.12–3.15. FL Studio supplies its own Python interpreter.
 
-## Установка
+## Installation
 
-### 1. Настройте пользовательскую программу MiniLab 3
+### 1. Set up a MiniLab 3 user preset
 
-1. Подключите MiniLab 3 по USB. Откройте **Arturia MIDI Control Center** и выберите устройство **MiniLab 3**.
-2. Создайте локальный шаблон или скопируйте свой пользовательский профиль. Можно назвать его `Relative`. Если будете перезаписывать используемый слот, сохраните его шаблон заранее.
-3. Для восьми малых ручек **K1–K8** задайте тип **CC**, MIDI-канал **1** и относительную кодировку. Скрипт принимает `65` для шага увеличения и `63` для шага уменьшения. В MCC начните с **Relative #1** и подтвердите байты по инструкции ниже, если привязка скачет или не двигается.
+1. Connect the MiniLab 3 over USB. Open **Arturia MIDI Control Center** and select **MiniLab 3**.
+2. Create a local template or copy an existing user template. You can name it `Relative`. Back up the preset before overwriting an occupied slot.
+3. Set the eight small encoders **K1–K8** to send **CC** messages on MIDI channel **1** using a relative encoding. The script accepts `65` as increase and `63` as decrease. Start with **Relative #1** in MIDI Control Center and check the actual values with the raw MIDI logger below if the link jumps or fails to respond.
 
-   | Ручка | K1 | K2 | K3 | K4 | K5 | K6 | K7 | K8 |
+   | Encoder | K1 | K2 | K3 | K4 | K5 | K6 | K7 | K8 |
    | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-   | CC | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 |
+   | MIDI CC | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 |
 
-4. Сохраните шаблон в свободный **User**-слот через **Store To** или перетащите шаблон на слот. При необходимости включите этот слот в **Device Settings**. На MiniLab 3 удерживайте **Shift** и нажимайте **Pad 3**, пока на дисплее не появится нужная пользовательская программа. Закройте MIDI Control Center перед открытием FL Studio.
+4. Use **Store To** or drag the template to an available **User** slot. Enable the slot in **Device Settings** if needed. On the MiniLab 3, hold **Shift** and press **Pad 3** to cycle to your user preset. Close MIDI Control Center before opening FL Studio.
 
-[Руководство Arturia MiniLab 3 и загрузки](https://www.arturia.com/products/hybrid-synths/minilab-3/resources) · [Настройка пользовательских шаблонов в MIDI Control Center](https://support.arturia.com/hc/en-us/articles/6104313005340-MIDI-Control-Center-MCC-General-Questions)
+[Arturia MiniLab 3 downloads and manual](https://www.arturia.com/products/hybrid-synths/minilab-3/resources) · [MIDI Control Center user templates](https://support.arturia.com/hc/en-us/articles/6104313005340-MIDI-Control-Center-MCC-General-Questions)
 
-### 2. Скопируйте скрипт в папку FL Studio
+### 2. Copy the script into FL Studio
 
-1. В FL Studio откройте **Options → File settings**. Посмотрите путь **User data folder**. Стандартный путь в Windows — `Документы\Image-Line\FL Studio`, но используйте тот, который показывает ваша установка.
-2. Скачайте выбранный ZIP на GitHub, нажав **Download raw file** на странице архива. Распакуйте его и скопируйте папку `MiniLab 3 Relative Encoders` целиком в `Settings\Hardware` внутри **User data folder**. Итоговый путь должен выглядеть так.
+1. In FL Studio, open **Options → File settings** and locate **User data folder**. The Windows default is `Documents\Image-Line\FL Studio`. Use the path shown in your installation.
+2. On the GitHub page for your chosen ZIP, click **Download raw file**. Extract it and copy the entire `MiniLab 3 Relative Encoders` folder into `Settings\Hardware` inside the **User data folder**. The resulting layout should look like this.
 
    ```text
    <User data folder>\Settings\Hardware\MiniLab 3 Relative Encoders\
@@ -40,51 +40,51 @@ MIDI-скрипт для **Arturia MiniLab 3** в **FL Studio**. Он позво
        MiniLab3RelativeSettings.py
    ```
 
-3. В сборке Windows файлы `_minilab3_mouse.*.pyd` должны лежать рядом с двумя `.py`. При смене сборки сначала переместите старую папку за пределы `Settings\Hardware`, чтобы сохранить настройки и исключить загрузку оставшегося `.pyd`. Перезапустите FL Studio после копирования.
+3. With the Windows package, the `_minilab3_mouse.*.pyd` files sit next to the two `.py` files. When switching packages, move the old folder outside `Settings\Hardware` first so FL Studio picks up only the chosen package. If you customized sensitivity or acceleration, carry those settings over. Restart FL Studio after copying.
 
-[Расположение MIDI-скриптов в FL Studio](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/midi_scripting.htm#script_files)
+[Where FL Studio loads MIDI scripts](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/midi_scripting.htm#script_files)
 
-### 3. Выберите MIDI controller type
+### 3. Select the MIDI controller type
 
-1. Откройте **Options → MIDI settings** (`F10`). В секции **Input** выберите основной вход `Minilab3 MIDI` и нажмите **Enable**, если вход выключен.
-2. В поле **Controller type** выберите **MiniLab 3 Relative Encoders (user)**.
-3. Сохраните назначенный ранее порт, чтобы существующие привязки продолжили использовать тот же вход. Если порт пуст, назначьте свободный номер от `0` до `255`. В проверенной конфигурации использовался `236`. Скрипт берёт номер из настроек FL Studio. Для этой задачи достаточно включённого MIDI-входа.
-4. Откройте **View → Script output**. Строка `ML3REL init` показывает имя входа, порт и выбранную защиту мыши. В строке ожидается `missing_api=[]`.
+1. Open **Options → MIDI settings** (`F10`). Under **Input**, select the main `Minilab3 MIDI` input and click **Enable** if it is disabled.
+2. Select **MiniLab 3 Relative Encoders (user)** under **Controller type**.
+3. Keep the existing port number if you want to reuse project links. If the input has no assigned port, choose an unused number from `0` to `255`. The tested setup used `236`. The script reads whichever port you assign. An enabled input is sufficient for the encoder mappings.
+4. Open **View → Script output**. `ML3REL init` shows the input name, port, and mouse guard mode. Check for `missing_api=[]`.
 
-### 4. Привяжите ручки через Link to controller
+### 4. Link encoders to FL Studio or VST parameters
 
-1. Для первого теста добавьте **Fruity Balance** в свободный слот микшера. Щёлкните правой кнопкой по **Volume** и выберите **Link to controller**.
-2. В **Remote control settings** оставьте **Mapping formula → Default** и включите **Auto Detect**. Поверните K1. FL Studio должна запомнить порт, канал 1 и CC 102. Если автоопределение не сработало, задайте поля **Port**, **Chan** и **Ctrl** вручную по вашей карте.
-3. Поверните K1 в обе стороны. Затем мышью поставьте Volume примерно на 25% и сделайте один шаг энкодером. Повторите с 75%. В обоих случаях значение должно сдвинуться немного от точки, заданной мышью.
-4. Так же привяжите K2–K8 к нужным параметрам. У VST-плагинов вроде **Vital** сначала сдвиньте нужную ручку мышью и откройте **Tools → Last tweaked → Link to controller**. Если хост не поймал параметр, в меню Plugin Wrapper выберите **Browse parameters**, найдите параметр в браузере FL Studio и привяжите его оттуда.
+1. For a first test, add **Fruity Balance** to a free Mixer slot. Right-click **Volume** and select **Link to controller**.
+2. In **Remote control settings**, leave **Mapping formula** set to **Default** and enable **Auto Detect**. Turn K1. FL Studio should detect the input port, channel 1, and CC 102. If necessary, enter **Port**, **Chan**, and **Ctrl** manually.
+3. Turn K1 both ways. Set Volume to about 25% with the mouse and turn the encoder one step. Repeat at 75%. Each step should move a little from the position you set.
+4. Link K2–K8 the same way. For a VST such as **Vital**, move the desired control with the mouse and choose **Tools → Last tweaked → Link to controller**. If the host does not pick up the change, choose **Browse parameters** from the Plugin Wrapper menu, locate the parameter in the FL Studio Browser, and create the link there.
 
-[Привязка MIDI-контроллеров к параметрам FL Studio и VST](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/automation_linking.htm)
+[Linking MIDI controllers to FL Studio and VST parameters](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/automation_linking.htm)
 
-## Почему энкодеры скачут и как работает исправление
+## Why the encoder jumps and how the script fixes it
 
-Абсолютный CC сообщает FL Studio положение ручки от 0 до 127. Относительный CC сообщает шаг. В данном профиле MiniLab 3 `65` означает `+1`, а `63` — `−1`. Если FL Studio применяет эти байты как положения, параметр перескакивает примерно на 51% или 50%, даже если перед этим вы поставили его мышью возле края.
+Absolute MIDI CC messages represent positions from 0 to 127. In this MiniLab 3 preset, `65` means a relative step of `+1` and `63` means `−1`. Interpreting those bytes as positions makes the parameter jump to around the middle, even if you just dragged it near an endpoint.
 
-Скрипт находит текущую привязку через `device.findEventID`, читает значение через `device.getLinkedValue`, рассчитывает шаг средствами `channels.incEventValue` и применяет результат через `general.processRECEvent`. Флаг `REC_UpdateControl` обновляет положение ручки в интерфейсе. При достижении края шаг наружу пропускается. События без найденной привязки проходят в FL Studio для **Auto Detect**. Для установки и работы подходят проектные привязки с формулой **Default**. [Справочник MIDI Scripting API](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/midi_scripting.htm)
+The script finds the current link with `device.findEventID`, reads its value with `device.getLinkedValue`, computes the step with `channels.incEventValue`, and applies the result with `general.processRECEvent`. `REC_UpdateControl` refreshes the on-screen knob. Outward steps at the endpoints are skipped. Unlinked messages pass through for **Auto Detect**. Use project links with the **Default** mapping formula. [FL Studio MIDI Scripting API](https://www.image-line.com/fl-studio-learning-content/fl-studio-online-manual/html/midi_scripting.htm)
 
-### Скачок после одновременной работы мышью и энкодером
+### Jump after holding the mouse and turning the encoder together
 
-В одном из прогонов Vital показывал `−100%` на зажатой ручке Pan, а значение, которое читал FL Studio MIDI API, продолжало расти от шагов энкодера. После отпускания мыши ручка перескакивала к накопленному значению.
+In one Vital test, Pan stayed at `−100%` on screen during a mouse drag while the value returned by the FL Studio MIDI API continued increasing. After release, the knob jumped to the accumulated value.
 
-- **Два `.py`** отслеживают перезапись параметра во время серии. Если значение меняется против предыдущего шага, оставшиеся шаги пропускаются до паузы в 180 мс. Это срабатывает, когда FL Studio показывает скрипту перезапись. При её отсутствии описанный скачок может повториться.
-- **Сборка с `.pyd`** считывает основную кнопку мыши из Windows. Пока кнопка нажата, шаги уже привязанных энкодеров отбрасываются. После отпускания первый шаг применяется сразу от текущего значения. Модуль работает внутри FL Studio. [Windows GetAsyncKeyState](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate)
+- **Python-only package.** If the host overwrites a step in the opposite direction during a turn, the script skips the rest of that burst until there is a gap of at least 180 ms. If the host does not report an overwrite, the jump can still occur.
+- **Windows package with `.pyd`.** The module queries the primary mouse button. While it is down, the script discards steps from linked encoders. The first step after release applies immediately from the current value. The module runs inside FL Studio. [Windows GetAsyncKeyState](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getasynckeystate)
 
-## Настройки и диагностика
+## Sensitivity, logging, and troubleshooting
 
-В `MiniLab3RelativeSettings.py` можно изменить чувствительность `STEP_RESOLUTION` (по умолчанию `1 / 127`). Для ускорения задайте целый множитель `FAST_STEP_MULTIPLIER`, например `2` или `3`. Значение `1` выключает ускорение. `FAST_INTERVAL_MS` задаёт интервал между шагами одной ручки, по умолчанию 25 мс. `LOG_EVENTS = True` включает журнал шагов `ML3REL` с номером CC, именем параметра и значениями до и после поворота. После правок перезапустите FL Studio.
+Edit `MiniLab3RelativeSettings.py` to change sensitivity (`STEP_RESOLUTION`, default `1 / 127`). Set `FAST_STEP_MULTIPLIER` to an integer such as `2` or `3` for acceleration. The default `1` turns acceleration off. `FAST_INTERVAL_MS` sets the interval for consecutive steps on the same encoder, default `25` ms. `LOG_EVENTS = True` logs CC numbers, parameter names, and values before and after each step in **Script output**. Restart FL Studio after changes.
 
-| Симптом | Что проверить |
+| Symptom | What to check |
 | --- | --- |
-| Скрипта нет в **Controller type** | Проверьте текущий **User data folder**, вложенность папок и наличие `device_MiniLab3Relative.py` непосредственно в папке скрипта. Перезапустите FL Studio. |
-| Поворот уводит значение к центру или не двигает ручку | Проверьте **Relative** на дисплее MiniLab 3, MIDI-канал 1, CC 102–109, порт и формулу **Default**. `ML3REL no link` означает, что скрипт не нашёл подходящую привязку для этого CC. |
-| Нужно проверить байты и канал | Временно установите отдельный [Raw MIDI Diagnostic](install/MiniLab-3-Raw-MIDI-Diagnostic.zip) и выберите **MiniLab 3 Raw MIDI Diagnostic (user)**. В **Script output** при вращении ищите `ch=1`, ожидаемый `cc` и `value=63` или `value=65`. После замера верните рабочий **Controller type**. |
-| Параметр перескакивает после отпускания мыши | Попробуйте сборку Windows x64. Проверьте `mouse_guard='win32'` при запуске и `skipped=mouse-held` во время вращения с зажатой кнопкой мыши. Если вместо этого виден `burst-only`, скопируйте строку запуска целиком. |
-| Вместо ручки срабатывает транспорт | Проверьте **Controller type** и программу **Relative**. CC 102–109 пересекаются с транспортными командами штатной DAW-интеграции Arturia. |
+| The script is missing from **Controller type** | Check **User data folder** and folder nesting. `device_MiniLab3Relative.py` must be directly inside the script folder. Restart FL Studio. |
+| The parameter jumps to the center or does not respond | Check the MiniLab 3 user preset, MIDI channel 1, CC 102–109, port, and **Default** mapping. `ML3REL no link` means the script could not find a matching link for that CC. |
+| You want to verify the MIDI bytes | Install the separate [Raw MIDI Diagnostic ZIP](install/MiniLab-3-Raw-MIDI-Diagnostic.zip). Select **MiniLab 3 Raw MIDI Diagnostic (user)** and look for `ch=1`, the expected `cc`, and `value=63` or `value=65` in **Script output**. Restore your controller type when done. |
+| The parameter jumps after releasing the mouse | Try the Windows x64 build. Look for `mouse_guard='win32'` at startup and `skipped=mouse-held` while turning with the button down. If you see `burst-only`, keep the full startup line for troubleshooting. |
+| Turning a knob triggers a transport command | Check the controller type and selected user preset. CC 102–109 overlap with transport commands in Arturia's stock DAW integration. |
 
-Для отката закройте FL Studio, уберите папку `MiniLab 3 Relative Encoders` из `Settings\Hardware` и восстановите прежний **Controller type** и пользовательскую программу контроллера. Для возврата к штатному DAW-управлению выберите **DAW** на MiniLab 3 и прежний скрипт Arturia в FL Studio.
+To roll back, close FL Studio, move the `MiniLab 3 Relative Encoders` folder outside `Settings\Hardware`, and restore the previous controller type and MiniLab 3 preset. For Arturia's stock DAW controls, choose **DAW** on the controller and select Arturia's script in FL Studio.
 
-Подробности измерений и известных ограничений описаны в [RESEARCH.md](RESEARCH.md). Исходники скрипта находятся в `relative/`, исходник Windows-модуля — в `native/mouse_guard.c`.
+See [RESEARCH.md](RESEARCH.md) for measurements and known limitations. The MIDI script lives in `relative/` and the Windows module source is in `native/mouse_guard.c`.
