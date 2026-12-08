@@ -87,4 +87,6 @@ MIDI-скрипт для **Arturia MiniLab 3** в **FL Studio**. Он позво
 
 Для отката закройте FL Studio, уберите папку `MiniLab 3 Relative Encoders` из `Settings\Hardware` и восстановите прежний **Controller type** и пользовательскую программу контроллера. Для возврата к штатному DAW-управлению выберите **DAW** на MiniLab 3 и прежний скрипт Arturia в FL Studio.
 
+Для штатного DAW-управления скачайте оригинальный **MiniLab 3 FL Studio DAW Integration Script 1.0.1** с сайта производителя. Сборки Relative Encoders устанавливаются отдельно. [Скачать официальный ZIP Arturia](https://www.arturia.com/api/download/products/minilab-3/daw-integration-script/MiniLab_3_FL_Studio_Daw_Integration_Script_1_0_1.zip) · [Ресурсы Arturia MiniLab 3](https://www.arturia.com/products/hybrid-synths/minilab-3/resources)
+
 Подробности измерений и известных ограничений описаны в [RESEARCH.md](RESEARCH.md). Исходники скрипта находятся в `relative/`, исходник Windows-модуля — в `native/mouse_guard.c`.

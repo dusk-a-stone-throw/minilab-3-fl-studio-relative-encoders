@@ -87,4 +87,6 @@ Edit `MiniLab3RelativeSettings.py` to change sensitivity (`STEP_RESOLUTION`, def
 
 To roll back, close FL Studio, move the `MiniLab 3 Relative Encoders` folder outside `Settings\Hardware`, and restore the previous controller type and MiniLab 3 preset. For Arturia's stock DAW controls, choose **DAW** on the controller and select Arturia's script in FL Studio.
 
+For the factory DAW controls, download Arturia’s original **MiniLab 3 FL Studio DAW Integration Script 1.0.1** from the manufacturer. The Relative Encoders packages above are standalone. [Download the official Arturia ZIP](https://www.arturia.com/api/download/products/minilab-3/daw-integration-script/MiniLab_3_FL_Studio_Daw_Integration_Script_1_0_1.zip) · [Arturia MiniLab 3 resources](https://www.arturia.com/products/hybrid-synths/minilab-3/resources)
+
 See [RESEARCH.md](RESEARCH.md) for measurements and known limitations. The MIDI script lives in `relative/` and the Windows module source is in `native/mouse_guard.c`.
